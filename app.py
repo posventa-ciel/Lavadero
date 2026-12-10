@@ -665,5 +665,85 @@ def main():
                 else:
                     st.info("Sin datos para graficar en este mes.")
 
+        else:
+                    st.info("Sin datos para graficar en este mes.")
+
+        with tab6:
+            st.subheader("👨‍🔧 Seguimiento de Órdenes y Vehículos en Taller")
+            
+            hoja_asesores = conectar_sheet_asesores()
+            if hoja_asesores:
+                raw_asesores = hoja_asesores.get_all_values()
+                
+                if len(raw_asesores) > 1:
+                    headers = [h.strip() if h.strip() else f"Col_{idx}" for idx, h in enumerate(raw_asesores[0])]
+                    df_ase = pd.DataFrame(raw_asesores[1:], columns=headers)
+                    df_ase = df_ase[df_ase.apply(lambda r: r.str.strip().any(), axis=1)].copy()
+                    
+                    col_asesor = next((c for c in headers if "ASESOR" in c.upper()), None)
+                    col_estado = next((c for c in headers if "ESTADO" in c.upper() or "SITUACION" in c.upper() or "SITUACIÓN" in c.upper()), None)
+                    
+                    col_f1, col_f2 = st.columns([1.5, 2.5])
+                    with col_f1:
+                        if col_asesor:
+                            lista_asesores = sorted([a for a in df_ase[col_asesor].unique() if a.strip() != ""])
+                            asesor_sel = st.selectbox("🔍 Filtrar por Asesor:", ["Todos"] + lista_asesores)
+                        else:
+                            asesor_sel = "Todos"
+                            st.warning("No se detectó una columna llamada 'Asesor' en el encabezado.")
+                    
+                    if col_asesor and asesor_sel != "Todos":
+                        df_filtrado = df_ase[df_ase[col_asesor] == asesor_sel].copy()
+                    else:
+                        df_filtrado = df_ase.copy()
+                    
+                    st.markdown("---")
+                    
+                    total_autos = len(df_filtrado)
+                    if col_estado:
+                        conteo_estados = df_filtrado[col_estado].value_counts()
+                        cols_kpi = st.columns(min(len(conteo_estados) + 1, 5))
+                        cols_kpi[0].metric("Total Vehículos", total_autos)
+                        for idx, (est_nombre, cant) in enumerate(conteo_estados.items()):
+                            if idx + 1 < len(cols_kpi):
+                                label_est = est_nombre if est_nombre.strip() else "Sin Estado"
+                                cols_kpi[idx + 1].metric(label_est, cant)
+                    else:
+                        st.metric("Total Vehículos en Seguimiento", total_autos)
+                    
+                    st.markdown("---")
+                    
+                    cg1, cg2 = st.columns(2)
+                    with cg1:
+                        if col_asesor:
+                            df_resumen_ase = df_ase[df_ase[col_asesor].str.strip() != ""].groupby(col_asesor).size().reset_index(name='Vehículos')
+                            fig_ase = px.bar(
+                                df_resumen_ase, x=col_asesor, y='Vehículos', text='Vehículos',
+                                title="Carga de Trabajo por Asesor (Total Taller)",
+                                color_discrete_sequence=['#00235d']
+                            )
+                            fig_ase.update_layout(margin=dict(t=35, b=0, l=0, r=0))
+                            st.plotly_chart(fig_ase, use_container_width=True)
+                    
+                    with cg2:
+                        if col_estado:
+                            df_resumen_est = df_filtrado.copy()
+                            df_resumen_est[col_estado] = df_resumen_est[col_estado].replace("", "Sin Estado")
+                            fig_est = px.pie(
+                                df_resumen_est, names=col_estado, hole=0.4,
+                                title=f"Distribución por Estado ({asesor_sel})",
+                                color_discrete_sequence=['#00235d', '#fbc02d', '#2e7d32', '#d32f2f', '#17a2b8', '#6c757d']
+                            )
+                            fig_est.update_layout(margin=dict(t=35, b=0, l=0, r=0))
+                            st.plotly_chart(fig_est, use_container_width=True)
+                    
+                    st.markdown("---")
+                    
+                    st.markdown(f"### 📋 Detalle de Órdenes ({asesor_sel})")
+                    cols_visibles = [c for c in df_filtrado.columns if not c.startswith("Col_")]
+                    st.dataframe(df_filtrado[cols_visibles], use_container_width=True, hide_index=True)
+                else:
+                    st.info("La pestaña ASESORES aún no tiene registros cargados debajo de los encabezados.")
+
 if __name__ == "__main__":
     main()
