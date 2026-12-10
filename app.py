@@ -255,9 +255,14 @@ def main():
                     "DMS": es_dms, "Vino": vino_real, "Serv": es_servicio, "Rec": es_recuperado
                 })
 
-    tab1, tab2, tab3, tab4, tab5 = st.tabs([
-    "🧽 Lavadero", "📊 Métricas Hoy", "📅 Historial", "📈 Eficiencia Turnos", "💰 Costos e Insumos"
-])
+    tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs([
+        "🧽 Lavadero",
+        "📊 Métricas Hoy",
+        "📅 Historial",
+        "📈 Eficiencia Turnos",
+        "💰 Costos e Insumos",
+        "👨‍🔧 Seguimiento Asesores"
+    ])
 
     with tab1:
         st.subheader(f"Pendientes ({len(pendientes)})")
